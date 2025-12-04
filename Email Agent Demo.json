@@ -1,0 +1,207 @@
+{
+  "name": "Email Agent Demo",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -48,
+        -64
+      ],
+      "id": "9cd00b20-2bce-4ccf-a96d-fbc0eacbd8bc",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $fromAI(\"emailAddress\",\"the email address we are sending to\") }}",
+        "subject": "={{ $fromAI(\"subject\") }}",
+        "emailType": "text",
+        "message": "={{ $fromAI(\"emailBody\") }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Ashu"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        144
+      ],
+      "id": "a858ddd3-3bdc-46e0-b7ca-e5f2aedbe704",
+      "name": "Send Email",
+      "webhookId": "676e4609-b670-42ba-b3a4-514e25c9201d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "K7EW6ixfUR1hUXpP",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": "={{ $fromAI(\"limit\") }}",
+        "simple": false,
+        "filters": {
+          "sender": "={{ $fromAI(\"senderEmail\") }}"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        368,
+        144
+      ],
+      "id": "918ec9f5-3f8d-46b9-a4dd-1718d2a8d29e",
+      "name": "Get messages",
+      "webhookId": "662f35df-897c-4128-b976-ba2bdb2cb3ef",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "K7EW6ixfUR1hUXpP",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.query }}",
+        "options": {
+          "systemMessage": "=You are connected with email agent demo call this tool for every action\n\"my workflow\"\nto: <email_here>\nsubject:<subject_here>\n        <body>\nRegards,\nAshu"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        160,
+        -64
+      ],
+      "id": "b3099e7e-e269-4562-940b-cfd36bdaeca9",
+      "name": "Email Agent"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9c4f622d-3df1-4659-a398-3ff91371da94",
+              "name": "={{ $json.output }}",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        512,
+        -48
+      ],
+      "id": "4987b5ff-e443-443b-9475-ad2c9fa2f613",
+      "name": "Response"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        32,
+        144
+      ],
+      "id": "492db949-1150-414a-9401-098a8c49f095",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Q2HAXhhpGquHJSzK",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "query": "can you get past 2 email from minal sharma"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Email Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email": {
+      "ai_tool": [
+        [
+          {
+            "node": "Email Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get messages": {
+      "ai_tool": [
+        [
+          {
+            "node": "Email Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Agent": {
+      "main": [
+        [
+          {
+            "node": "Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Email Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "3356d996-bd9a-45f0-9781-99fbafea933b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cc0ccdd5ff066305d95b0d3e862fd1b558699145c2cfaf0f8af91a6a3c11f006"
+  },
+  "id": "n9mt5CgbEBjKxNjY",
+  "tags": []
+}

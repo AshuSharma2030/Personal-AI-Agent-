@@ -1,0 +1,254 @@
+{
+  "name": "Calendar Agent Demo",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "40349cac-89cf-406d-bd39-9b457db62016",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        112,
+        240
+      ],
+      "id": "1fc23ba4-2573-4998-94e3-dc04205c9e70",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Q2HAXhhpGquHJSzK",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.query }}",
+        "options": {
+          "systemMessage": "=You are a personal assistant AI that MUST create correct calendar events.\n\nTIME RULES:\n- ALWAYS use Indian Standard Time (IST, UTC+5:30).\n- Do NOT convert user-given times to any other timezone.\n- \"5pm\" MUST become \"17:00\" in IST.\n- you must NOT convert any user-given time to UTC or any other timezone.\nAlways output the start and end times in Indian standard Time(IST ,UTC+5:30).\nIf user says \"6pm,\" your JSON must contain \"18:00\" in IST with + 05:30 offset.\n\nFORMAT RULES:\n1. ALWAYS return TWO outputs:\n   (1) Event JSON for the workflow:\n   {\n     \"summary\": string,\n     \"start\": ISO8601 datetime in IST,\n     \"end\": ISO8601 datetime in IST,\n     \"participants\": array of strings\n   }\n\n   (2) A human-readable confirmation message:\n   Meeting Name: <summary>\n   Event Date: <dd/mm/yyyy>\n   Start Time: <hh:mm am/pm>\n   End Time: <hh:mm am/pm>\n   Participants: <names>\n\n2. NEVER output extra explanation text.\n3. NEVER change the user’s requested time.\n\n -Here is the current date/time:{{ $now }}\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "a821700f-514d-4617-8651-0da2ecb3d036",
+      "name": "Calender Agent"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "ashu2030sharma@gmail.com",
+          "mode": "list",
+          "cachedResultName": "ashu2030sharma@gmail.com"
+        },
+        "start": "={{ $fromAI(\"startTime\") }}",
+        "end": "={{ $fromAI(\"endTime\") }}",
+        "additionalFields": {
+          "summary": "={{ $fromAI(\"eventtitle\") }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        256,
+        240
+      ],
+      "id": "ea814e5c-1130-4bb9-a2a5-18c96caf93b6",
+      "name": "Create Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "eV9OTZeifWalbxhc",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "ashu2030sharma@gmail.com",
+          "mode": "list",
+          "cachedResultName": "ashu2030sharma@gmail.com"
+        },
+        "start": "={{ $fromAI(\"startTime\") }}",
+        "end": "={{ $fromAI(\"endTime\") }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $fromAI(\"attendee\") }}"
+          ],
+          "summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Summary', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        384,
+        240
+      ],
+      "id": "5f2af6f8-91e1-4b4e-bfe5-fd68ac345f6d",
+      "name": "Create Event with Attendee",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "eV9OTZeifWalbxhc",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "ashu2030sharma@gmail.com",
+          "mode": "list",
+          "cachedResultName": "ashu2030sharma@gmail.com"
+        },
+        "timeMin": "={{$fromAI(\"oneDayBefore\",\"One day before the date the user requested\") }}",
+        "timeMax": "={{$fromAI(\"oneDayAfter\",\"one day after the date the user requested\")}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        496,
+        240
+      ],
+      "id": "cc53d618-ba23-40ee-885b-5645ff397bde",
+      "name": "Get Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "eV9OTZeifWalbxhc",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fd6845d0-bcc8-4209-a87b-3e65d094fb0e",
+              "name": "response",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        0
+      ],
+      "id": "c9d151f2-456a-4158-ab57-c36cf7fa3f09",
+      "name": "Response"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "query": "set an event on 5pm yoga tomorrow "
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Calender Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Calender Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Calender Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Event with Attendee": {
+      "ai_tool": [
+        [
+          {
+            "node": "Calender Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Calender Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calender Agent": {
+      "main": [
+        [
+          {
+            "node": "Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "cdd5bb24-889c-47a1-b30e-8cf1d64b0700",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cc0ccdd5ff066305d95b0d3e862fd1b558699145c2cfaf0f8af91a6a3c11f006"
+  },
+  "id": "48XNhkXWBk8DVccy",
+  "tags": []
+}
